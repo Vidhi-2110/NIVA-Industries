@@ -137,6 +137,7 @@ function getMailer() {
     transporter,
     from: `"NIVA Website" <${SMTP_USER}>`,                  // internal notifications to the company
     publicFrom: `"NIVA Power Industries" <${SMTP_USER}>`,   // emails that visitors receive
+    user: SMTP_USER,
     to: CONTACT_TO,
   };
 }
