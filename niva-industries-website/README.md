@@ -685,7 +685,7 @@ Every request also passes `readFormBody()` in `api/_lib/mailer.js`, which reject
 | Body not `application/json` / not a JSON object | 415 / 400 |
 | More than 5 submissions per IP in 10 minutes **on one warm serverless instance** (best effort only — add a Vercel Firewall rate-limit rule on `/api/*` for a hard limit) | 429 |
 
-**Newsletter confirmation email.** After the company notice is sent, `api/subscribe.js` emails the subscriber "Thank you for subscribing" from `"NIVA Power Industries" <SMTP_USER>`. Because it mails an address typed by a visitor, it is limited so it can't be used to spam third parties: the text is fixed (the only visitor value in it is their own address, HTML-escaped), each address can only ever trigger it once (see below), and the checks in the table above apply (same-origin, 5 requests per IP per 10 minutes per instance, honeypot). A confirmation that fails to deliver (e.g. a mistyped address) never fails the signup; the page only says "we have sent a confirmation email" when one was actually sent. Subscribers unsubscribe by replying to the email. The per-instance limits are best-effort, so also add a Vercel Firewall rate-limit rule on `/api/*` to protect the Gmail account from abuse.
+**Newsletter confirmation email.** After the company notice is sent, `api/subscribe.js` emails the subscriber "Thank you for subscribing" from `"NIVA Power Industries" <SMTP_USER>`. Because it mails an address typed by a visitor, it is limited so it can't be used to spam third parties: the text is fixed (the only visitor value in it is their own address, HTML-escaped), each address can only ever trigger it once (see below), and the checks in the table above apply (same-origin, 5 requests per IP per 10 minutes per instance, honeypot). A confirmation that fails to deliver (e.g. a mistyped address) never fails the signup; the page only says "we have sent a confirmation email" when one was actually sent. The per-instance limits are best-effort, so also add a Vercel Firewall rate-limit rule on `/api/*` to protect the Gmail account from abuse.
 
 **One subscription per email.** `api/subscribe.js` remembers every address that has subscribed (`api/_lib/subscribers.js`); a repeat signup shows "already subscribed" and sends **no** emails (no company notice, no second confirmation). Addresses are compared case-insensitively, and for Gmail/Googlemail also ignoring dots and `+tag`. Only a SHA-256 hash of the address is stored, never the address. This needs a small persistent store, because serverless functions have no memory between requests:
 
@@ -693,6 +693,8 @@ Every request also passes `readFormBody()` in `api/_lib/mailer.js`, which reject
 2. Redeploy.
 
 Without the store the check falls back to memory on the current serverless instance only, so a repeat signup can slip through after a cold start. The store being down never blocks a signup. To let someone re-subscribe, delete their key `niva:subscriber:<sha256 of the lower-cased address>` in the Upstash console.
+
+**Unsubscribe and Gmail's "Manage subscriptions".** Gmail, Apple Mail and Outlook show their own "Unsubscribe" link, and Gmail lists a sender under Manage subscriptions, only for mail that carries a `List-Unsubscribe` header. The newsletter confirmation sets it (plus `List-Unsubscribe-Post: List-Unsubscribe=One-Click`) and also puts an unsubscribe link in the email body. The link goes to `api/unsubscribe.js`: opening it (GET) only shows an *Unsubscribe* button, and pressing it, or the mail app's one-click button (POST), removes the address from the subscriber store so it can subscribe again, and emails the company a notice. Links are signed with `UNSUBSCRIBE_SECRET`; without it the email falls back to a `mailto:` unsubscribe and a "reply unsubscribe" line. Gmail decides itself when to list a sender (it generally wants several messages from it over time), and mail sent from a personal `@gmail.com` address is a weak sender identity for newsletters; for regular campaigns use an email service with a domain you own (SPF/DKIM/DMARC set up in DNS).
 
 **Contact form validation** (the browser applies the same rules first; `api/contact.js` enforces them again):
 
@@ -714,6 +716,7 @@ Set in Vercel → Project → Settings → Environment Variables (Production and
 | `SMTP_USER` | `nivaindustries14@gmail.com` |
 | `SMTP_PASS` | Gmail **App Password** for that account (16 characters), not the normal password |
 | `CONTACT_TO` | `nivaindustries14@gmail.com` |
+| `UNSUBSCRIBE_SECRET` | *(optional but recommended)* any long random string, e.g. the output of `openssl rand -hex 32`. Signs the unsubscribe links; keep it private and don't change it later (links in emails already sent would stop working). |
 
 To create the App Password, turn on 2-Step Verification for the Google account, then generate one at <https://myaccount.google.com/apppasswords>. After changing any variable, redeploy (`vercel --prod`) so it takes effect.
 
