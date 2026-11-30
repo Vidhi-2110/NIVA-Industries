@@ -1035,9 +1035,8 @@ ul, ol {
   padding-left: 0.85rem;
 }
 
-.statement-header-col-2 {
-  /* empty middle architectural column */
-}
+/* .statement-header-col-2 is intentionally empty: an architectural spacer column that is only
+   hidden on small screens (see the max-width media query below), so it needs no base rule. */
 
 .statement-header-col-3 {
   padding-left: 1.5rem;
