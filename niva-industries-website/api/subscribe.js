@@ -32,9 +32,6 @@ function confirmationMessage(email, mailer) {
     '',
     'We will send you occasional product updates and company news at this address.',
     '',
-    'If you did not request this, or you no longer want to hear from us, you can unsubscribe at any time:',
-    unsubscribe || 'reply to this email with the word "unsubscribe" and we will remove you.',
-    '',
     'NIVA Power Industries Pvt. Ltd.',
     'Powering Progress. Energizing Tomorrow.',
     SITE_URL,
@@ -45,19 +42,16 @@ function confirmationMessage(email, mailer) {
       <h2 style="color: #00215E; margin-bottom: 4px;">Thank you for subscribing</h2>
       <p style="margin-top: 0;">Thank you for subscribing to <strong>NIVA Power Industries Pvt. Ltd.</strong>
       We will send occasional product updates and company news to <strong>${escapeHtml(email)}</strong>.</p>
-      <p style="color: #595959;">If you did not request this, or you no longer want to hear from us, you can
-      ${unsubscribe
-        ? `<a href="${escapeHtml(unsubscribe)}" style="color: #0063EB;">unsubscribe at any time</a>.`
-        : 'reply to this email with the word &ldquo;unsubscribe&rdquo; and we will remove you.'}</p>
       <p style="margin-bottom: 0;"><strong style="color: #00215E;">NIVA Power Industries Pvt. Ltd.</strong><br>
       Powering Progress. Energizing Tomorrow.<br>
       <a href="${SITE_URL}">${SITE_URL}</a></p>
     </div>
   `;
 
-  // List-Unsubscribe is what makes Gmail (and Apple Mail, Outlook) show their own "Unsubscribe" link
-  // and list the sender under Gmail's "Manage subscriptions". The one-click form (RFC 8058) needs the
-  // https link, so it is only sent when UNSUBSCRIBE_SECRET is configured.
+  // The message body deliberately has no unsubscribe sentence. The List-Unsubscribe header below is
+  // what makes Gmail (and Apple Mail, Outlook) show their own "Unsubscribe" link next to the sender
+  // and is how Gmail lists the sender under "Manage subscriptions". The one-click form (RFC 8058)
+  // needs the https link, so it is only sent when UNSUBSCRIBE_SECRET is configured.
   const headers = { 'List-Unsubscribe': unsubscribe ? `<${unsubscribe}>, ${mailtoUnsubscribe}` : mailtoUnsubscribe };
   if (unsubscribe) headers['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click';
 
